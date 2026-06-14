@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Panel</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: sans-serif; background: #f5f5f5; }
+
+    nav { background: white; padding: 16px 40px; border-bottom: 1px solid #eee; display: flex; gap: 24px; align-items: center; }
+    nav h1 { font-size: 1.1rem; font-weight: 600; margin-right: 16px; }
+    .tab-btn { padding: 8px 16px; border: none; background: none; cursor: pointer; font-size: 0.9rem; color: #555; border-bottom: 2px solid transparent; }
+    .tab-btn.active { color: #111; border-bottom: 2px solid #111; }
+
+    .tab-content { display: none; padding: 32px 40px; }
+    .tab-content.active { display: block; }
+
+    .section-card { background: white; border-radius: 10px; padding: 24px; margin-bottom: 24px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .section-card h2 { font-size: 1rem; font-weight: 600; margin-bottom: 16px; color: #111; }
+
+    .form-group { display: flex; flex-direction: column; gap: 10px; max-width: 480px; }
+    .form-group input, .form-group textarea { padding: 9px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 0.9rem; font-family: sans-serif; }
+    .form-group textarea { resize: vertical; min-height: 80px; }
+    .form-group input:focus, .form-group textarea:focus { outline: none; border-color: #111; }
+    .btn { padding: 9px 20px; background: #111; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 0.9rem; }
+    .btn:hover { background: #333; }
+    .btn-red { background: #e53e3e; }
+    .btn-red:hover { background: #c53030; }
+    .btn-gray { background: white; color: #333; border: 1px solid #ddd; }
+    .btn-gray:hover { background: #f5f5f5; }
+    .status { font-size: 0.85rem; color: green; margin-top: 4px; }
+
+    .products-grid { display: flex; gap: 16px; flex-wrap: wrap; }
+    .product-card { background: white; border-radius: 8px; width: 170px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.08); border: 1px solid #eee; }
+    .product-card img { width: 100%; height: 100px; object-fit: cover; }
+    .product-card-no-img { width: 100%; height: 100px; background: #f0f0f0; display: flex; align-items: center; justify-content: center; color: #bbb; font-size: 0.75rem; }
+    .product-card-body { padding: 10px; }
+    .product-card-body h3 { font-size: 0.85rem; font-weight: 500; margin-bottom: 2px; }
+    .product-card-body .price { font-size: 0.8rem; color: #888; margin-bottom: 2px; }
+    .product-card-body .sale-price { font-size: 0.8rem; color: #e53e3e; font-weight: 600; }
+    .product-card-body .original-price { font-size: 0.75rem; color: #aaa; text-decoration: line-through; }
+    .cat-tag { font-size: 0.7rem; background: #eee; padding: 2px 6px; border-radius: 4px; display: inline-block; margin-bottom: 6px; }
+    .stock-tag { font-size: 0.75rem; margin-bottom: 8px; }
+    .in-stock { color: #059669; }
+    .out-of-stock { color: #e53e3e; }
+    .on-sale-tag { font-size: 0.7rem; background: #fee2e2; color: #e53e3e; padding: 2px 6px; border-radius: 4px; display: inline-block; margin-bottom: 6px; margin-left: 4px; }
+    .card-actions { display: flex; gap: 6px; }
+    .card-actions button { flex: 1; padding: 5px; font-size: 0.75rem; border: none; border-radius: 4px; cursor: pointer; color: white; }
+    .edit-btn-sm { background: #2563eb; }
+    .edit-btn-sm:hover { background: #1d4ed8; }
+    .delete-btn-sm { background: #e53e3e; }
+    .delete-btn-sm:hover { background: #c53030; }
+
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 300; display: none; align-items: center; justify-content: center; }
+    .modal-overlay.open { display: flex; }
+    .modal { background: white; border-radius: 12px; padding: 28px; width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto; box-shadow: 0 8px 32px rgba(0,0,0,0.2); }
+    .modal h2 { font-size: 1.1rem; font-weight: 600; margin-bottom: 20px; color: #111; }
+    .modal input, .modal textarea, .modal select { width: 100%; padding: 9px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 0.9rem; margin-bottom: 10px; font-family: sans-serif; }
+    .modal textarea { resize: vertical; min-height: 80px; }
+    .modal input:focus, .modal textarea:focus { outline: none; border-color: #111; }
+    .modal-footer { display: flex; gap: 10px; margin-top: 8px; }
+    .modal-footer button { flex: 1; }
+    .sale-section { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 8px; padding: 14px; margin-top: 4px; margin-bottom: 10px; }
+    .sale-section h3 { font-size: 0.85rem; font-weight: 600; color: #c2410c; margin-bottom: 10px; }
+    .sale-fields { display: none; }
+    .sale-fields.visible { display: block; }
+    label { font-size: 0.85rem; color: #555; display: block; margin-bottom: 4px; }
+
+    .banner-list { display: flex; flex-direction: column; gap: 12px; }
+    .banner-item { background: #f9f9f9; border: 1px solid #eee; border-radius: 8px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .banner-item-info { flex: 1; }
+    .banner-item-info h3 { font-size: 0.9rem; font-weight: 500; }
+    .banner-item-info p { font-size: 0.8rem; color: #888; margin-top: 2px; }
+    .banner-preview { width: 80px; height: 50px; object-fit: cover; border-radius: 4px; background: #ddd; }
+
+    .order-row { background: #f9f9f9; border: 1px solid #eee; border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+    .order-row-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px; }
+    .order-row-header h3 { font-size: 0.9rem; font-weight: 600; }
+    .order-row-header span { font-size: 0.85rem; color: #888; }
+    .order-row-header .total { font-weight: 600; color: #111; }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <h1>Admin</h1>
+    <button class="tab-btn active" onclick="switchTab('products', this)">Products</button>
+    <button class="tab-btn" onclick="switchTab('banners', this)">Banners</button>
+    <button class="tab-btn" onclick="switchTab('hero', this)">Hero</button>
+    <button class="tab-btn" onclick="switchTab('orders', this)">Orders</button>
+    <a href="/" style="margin-left:auto; font-size:0.85rem; color:#555; text-decoration:none;">← View store</a>
+  </nav>
+
+  <!-- PRODUCTS TAB -->
+  <div class="tab-content active" id="tab-products">
+    <div class="section-card">
+      <h2>Add product</h2>
+      <div class="form-group">
+        <input id="nameInput" type="text" placeholder="Product name" />
+        <input id="priceInput" type="number" placeholder="Price" />
+        <input id="categoryInput" type="text" placeholder="Category (e.g. T-Shirts, Hoodies)" />
+        <input id="stockInput" type="number" placeholder="Stock quantity" />
+        <textarea id="descriptionInput" placeholder="Product description (optional)"></textarea>
+        <input id="imageInput" type="file" accept="image/*" />
+        <p class="status" id="product-status"></p>
+        <button class="btn" onclick="addProduct()">Add product</button>
+      </div>
+    </div>
+    <div class="section-card">
+      <h2>All products</h2>
+      <div class="products-grid" id="products"></div>
+    </div>
+  </div>
+
+  <!-- BANNERS TAB -->
+  <div class="tab-content" id="tab-banners">
+    <div class="section-card">
+      <h2>Add banner</h2>
+      <div class="form-group">
+        <input id="b-title" type="text" placeholder="Title" />
+        <input id="b-subtitle" type="text" placeholder="Subtitle" />
+        <input id="b-btn-text" type="text" placeholder="Button text (e.g. Shop now)" />
+        <input id="b-link" type="text" placeholder="Link (e.g. /category.html?cat=Hoodies)" />
+        <input id="b-position" type="number" placeholder="Position (0 = first)" />
+        <input id="b-image" type="file" accept="image/*" />
+        <p class="status" id="banner-status"></p>
+        <button class="btn" onclick="addBanner()">Add banner</button>
+      </div>
+    </div>
+    <div class="section-card">
+      <h2>Current banners</h2>
+      <div class="banner-list" id="banner-list"></div>
+    </div>
+  </div>
+
+  <!-- HERO TAB -->
+  <div class="tab-content" id="tab-hero">
+    <div class="section-card">
+      <h2>Hero section</h2>
+      <div id="hero-preview-wrap" style="width:100%; max-width:480px; height:160px; background:#222; border-radius:8px; margin-bottom:12px; overflow:hidden; display:flex; align-items:center; justify-content:center; color:#aaa; font-size:0.85rem;">
+        No image set
+      </div>
+      <div class="form-group">
+        <input id="h-title" type="text" placeholder="Hero title" />
+        <input id="h-subtitle" type="text" placeholder="Subtitle" />
+        <input id="h-image" type="file" accept="image/*" />
+        <p class="status" id="hero-status"></p>
+        <button class="btn" onclick="saveHero()">Save hero</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ORDERS TAB -->
+  <div class="tab-content" id="tab-orders">
+    <div class="section-card">
+      <h2>All orders</h2>
+      <div id="orders-list"></div>
+    </div>
+  </div>
+
+  <!-- EDIT MODAL -->
+  <div class="modal-overlay" id="edit-modal">
+    <div class="modal">
+      <h2>Edit product</h2>
+      <input type="hidden" id="edit-id" />
+      <label>Name</label>
+      <input id="edit-name" type="text" placeholder="Product name" />
+      <label>Price</label>
+      <input id="edit-price" type="number" placeholder="Price" />
+      <label>Category</label>
+      <input id="edit-category" type="text" placeholder="Category" />
+      <label>Stock</label>
+      <input id="edit-stock" type="number" placeholder="Stock quantity" />
+      <label>Description</label>
+      <textarea id="edit-description" placeholder="Product description"></textarea>
+      <label>Replace image (optional)</label>
+      <input id="edit-image" type="file" accept="image/*" />
+
+      <div class="sale-section">
+        <h3>🏷️ Sale</h3>
+        <label class="sale-toggle" style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="checkbox" id="sale-toggle" onchange="toggleSaleFields()" />
+          Put this product on sale
+        </label>
+        <div class="sale-fields" id="sale-fields">
+          <label>Sale price</label>
+          <input id="edit-sale-price" type="number" placeholder="Sale price (e.g. 14.99)" />
+          <label>Sale ends (optional)</label>
+          <input id="edit-sale-ends" type="datetime-local" />
+        </div>
+      </div>
+
+      <p class="status" id="edit-status"></p>
+      <div class="modal-footer">
+        <button class="btn btn-gray" onclick="closeEditModal()">Cancel</button>
+        <button class="btn" onclick="saveEdit()">Save changes</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://basdkviwswgtcogcpqdg.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJhc2Rrdml3c3dndGNvZ2NwcWRnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA0OTE5ODQsImV4cCI6MjA5NjA2Nzk4NH0.sSQp_xbrOcXASgGm355cw2KOJIL-id0JfSNp9TgIk1w';
+    let heroId = null;
+    let currentEditImageUrl = null;
+
+    function switchTab(tab, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      document.getElementById(`tab-${tab}`).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    async function uploadImage(file) {
+      const safeName = file.name.replace(/\s+/g, '_');
+      const filename = `${Date.now()}-${safeName}`;
+      const res = await fetch(`${SUPABASE_URL}/storage/v1/object/product.images/${filename}`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${SUPABASE_KEY}`,
+          'Content-Type': file.type,
+          'x-upsert': 'true'
+        },
+        body: file
+      });
+      if (!res.ok) throw new Error('Image upload failed');
+      return `${SUPABASE_URL}/storage/v1/object/public/product.images/${filename}`;
+    }
+
+    // ── PRODUCTS ──
+
+    async function loadProducts() {
+      const res = await fetch('/api/products');
+      const products = await res.json();
+      const container = document.getElementById('products');
+      container.innerHTML = '';
+
+      if (products.length === 0) {
+        container.innerHTML = '<p style="color:#aaa;font-size:0.9rem;">No products yet.</p>';
+        return;
+      }
+
+      products.forEach(product => {
+        const isOnSale = product.sale_price && (!product.sale_ends_at || new Date(product.sale_ends_at) > new Date());
+        container.innerHTML += `
+          <div class="product-card">
+            ${product.image_url
+              ? `<img src="${product.image_url}" alt="${product.name}" />`
+              : `<div class="product-card-no-img">No image</div>`}
+            <div class="product-card-body">
+              <h3>${product.name}</h3>
+              ${isOnSale
+                ? `<p><span class="original-price">$${product.price}</span> <span class="sale-price">$${product.sale_price}</span></p>`
+                : `<p class="price">$${product.price}</p>`}
+              <span class="cat-tag">${product.category || 'uncategorized'}</span>
+              ${isOnSale ? `<span class="on-sale-tag">ON SALE</span>` : ''}
+              <p class="stock-tag ${product.stock > 0 ? 'in-stock' : 'out-of-stock'}">
+                ${product.stock > 0 ? `${product.stock} in stock` : 'Out of stock'}
+              </p>
+              <div class="card-actions">
+                <button class="edit-btn-sm" onclick="openEditModal(${product.id})">Edit</button>
+                <button class="delete-btn-sm" onclick="deleteProduct(${product.id})">Delete</button>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    async function addProduct() {
+      const name = document.getElementById('nameInput').value;
+      const price = document.getElementById('priceInput').value;
+      const category = document.getElementById('categoryInput').value || 'uncategorized';
+      const stock = document.getElementById('stockInput').value;
+      const description = document.getElementById('descriptionInput').value;
+      const imageFile = document.getElementById('imageInput').files[0];
+      const status = document.getElementById('product-status');
+      if (!name || !price) return alert('Name and price are required');
+      status.textContent = 'Saving...';
+      let image_url = null;
+      if (imageFile) {
+        try { image_url = await uploadImage(imageFile); }
+        catch (e) { status.textContent = 'Image upload failed'; return; }
+      }
+      await fetch('/api/products', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, price: Number(price), image_url, category, stock: Number(stock) || 0, description })
+      });
+      status.textContent = 'Product added!';
+      document.getElementById('nameInput').value = '';
+      document.getElementById('priceInput').value = '';
+      document.getElementById('categoryInput').value = '';
+      document.getElementById('stockInput').value = '';
+      document.getElementById('descriptionInput').value = '';
+      document.getElementById('imageInput').value = '';
+      loadProducts();
+    }
+
+    async function deleteProduct(id) {
+      if (!confirm('Delete this product?')) return;
+      await fetch(`/api/products/${id}`, { method: 'DELETE' });
+      loadProducts();
+    }
+
+    // ── EDIT MODAL ──
+
+    async function openEditModal(id) {
+      const res = await fetch(`/api/products/${id}`);
+      const product = await res.json();
+
+      document.getElementById('edit-id').value = product.id;
+      document.getElementById('edit-name').value = product.name;
+      document.getElementById('edit-price').value = product.price;
+      document.getElementById('edit-category').value = product.category || '';
+      document.getElementById('edit-stock').value = product.stock || 0;
+      document.getElementById('edit-description').value = product.description || '';
+      document.getElementById('edit-image').value = '';
+      document.getElementById('edit-status').textContent = '';
+      currentEditImageUrl = product.image_url;
+
+      document.getElementById('sale-toggle').checked = !!product.sale_price;
+      document.getElementById('edit-sale-price').value = product.sale_price || '';
+      document.getElementById('edit-sale-ends').value = product.sale_ends_at
+        ? new Date(product.sale_ends_at).toISOString().slice(0, 16)
+        : '';
+      document.getElementById('sale-fields').className = product.sale_price ? 'sale-fields visible' : 'sale-fields';
+
+      document.getElementById('edit-modal').classList.add('open');
+    }
+
+    function closeEditModal() {
+      document.getElementById('edit-modal').classList.remove('open');
+    }
+
+    function toggleSaleFields() {
+      const checked = document.getElementById('sale-toggle').checked;
+      document.getElementById('sale-fields').className = checked ? 'sale-fields visible' : 'sale-fields';
+    }
+
+    async function saveEdit() {
+      const id = Number(document.getElementById('edit-id').value);
+      const name = document.getElementById('edit-name').value;
+      const price = Number(document.getElementById('edit-price').value);
+      const category = document.getElementById('edit-category').value;
+      const stock = Number(document.getElementById('edit-stock').value);
+      const description = document.getElementById('edit-description').value;
+      const imageFile = document.getElementById('edit-image').files[0];
+      const onSale = document.getElementById('sale-toggle').checked;
+      const sale_price = onSale ? Number(document.getElementById('edit-sale-price').value) : null;
+      const sale_ends_at = onSale ? document.getElementById('edit-sale-ends').value || null : null;
+      const status = document.getElementById('edit-status');
+
+      status.textContent = 'Saving...';
+
+      let image_url = currentEditImageUrl;
+      if (imageFile) {
+        try { image_url = await uploadImage(imageFile); }
+        catch (e) { status.textContent = 'Image upload failed'; return; }
+      }
+
+      const res = await fetch(`/api/products/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, price, category, stock, image_url, sale_price, sale_ends_at, description })
+      });
+
+      const data = await res.json();
+      if (data.error) { status.textContent = data.error; return; }
+
+      status.textContent = 'Saved!';
+      setTimeout(() => {
+        closeEditModal();
+        loadProducts();
+      }, 800);
+    }
+
+    // ── BANNERS ──
+
+    async function loadBanners() {
+      const res = await fetch('/api/banners');
+      const banners = await res.json();
+      const container = document.getElementById('banner-list');
+      container.innerHTML = '';
+      if (banners.length === 0) {
+        container.innerHTML = '<p style="color:#aaa;font-size:0.9rem;">No banners yet.</p>';
+        return;
+      }
+      banners.forEach(banner => {
+        container.innerHTML += `
+          <div class="banner-item">
+            ${banner.image_url
+              ? `<img class="banner-preview" src="${banner.image_url}" alt="${banner.title}" />`
+              : `<div class="banner-preview" style="display:flex;align-items:center;justify-content:center;font-size:0.75rem;color:#aaa;">No image</div>`}
+            <div class="banner-item-info">
+              <h3>${banner.title || 'Untitled'}</h3>
+              <p>${banner.subtitle || ''}</p>
+              <p style="margin-top:4px;">Position: ${banner.position} · Link: ${banner.link || '/'}</p>
+            </div>
+            <button class="btn btn-red" onclick="deleteBanner(${banner.id})">Delete</button>
+          </div>
+        `;
+      });
+    }
+
+    async function addBanner() {
+      const title = document.getElementById('b-title').value;
+      const subtitle = document.getElementById('b-subtitle').value;
+      const button_text = document.getElementById('b-btn-text').value || 'Shop now';
+      const link = document.getElementById('b-link').value || '/';
+      const position = Number(document.getElementById('b-position').value) || 0;
+      const imageFile = document.getElementById('b-image').files[0];
+      const status = document.getElementById('banner-status');
+      status.textContent = 'Saving...';
+      let image_url = null;
+      if (imageFile) {
+        try { image_url = await uploadImage(imageFile); }
+        catch (e) { status.textContent = 'Image upload failed'; return; }
+      }
+      await fetch('/api/banners', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, subtitle, button_text, link, image_url, position, active: true })
+      });
+      status.textContent = 'Banner added!';
+      document.getElementById('b-title').value = '';
+      document.getElementById('b-subtitle').value = '';
+      document.getElementById('b-btn-text').value = '';
+      document.getElementById('b-link').value = '';
+      document.getElementById('b-position').value = '';
+      document.getElementById('b-image').value = '';
+      loadBanners();
+    }
+
+    async function deleteBanner(id) {
+      await fetch(`/api/banners/${id}`, { method: 'DELETE' });
+      loadBanners();
+    }
+
+    // ── HERO ──
+
+    async function loadHero() {
+      const res = await fetch('/api/hero');
+      const hero = await res.json();
+      if (!hero || !hero.id) return;
+      heroId = hero.id;
+      document.getElementById('h-title').value = hero.title || '';
+      document.getElementById('h-subtitle').value = hero.subtitle || '';
+      if (hero.image_url) {
+        const wrap = document.getElementById('hero-preview-wrap');
+        wrap.innerHTML = `<img src="${hero.image_url}" style="width:100%;height:100%;object-fit:cover;" />`;
+      }
+    }
+
+    async function saveHero() {
+      const title = document.getElementById('h-title').value;
+      const subtitle = document.getElementById('h-subtitle').value;
+      const imageFile = document.getElementById('h-image').files[0];
+      const status = document.getElementById('hero-status');
+      status.textContent = 'Saving...';
+      let image_url = null;
+      if (imageFile) {
+        try { image_url = await uploadImage(imageFile); }
+        catch (e) { status.textContent = 'Image upload failed'; return; }
+      }
+      const body = { title, subtitle };
+      if (image_url) body.image_url = image_url;
+      if (heroId) body.id = heroId;
+      const res = await fetch('/api/hero', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      heroId = data.id;
+      status.textContent = 'Hero saved!';
+      if (image_url) {
+        const wrap = document.getElementById('hero-preview-wrap');
+        wrap.innerHTML = `<img src="${image_url}" style="width:100%;height:100%;object-fit:cover;" />`;
+      }
+    }
+
+    // ── ORDERS ──
+
+    async function loadOrders() {
+      const res = await fetch('/api/orders/all');
+      const orders = await res.json();
+      const container = document.getElementById('orders-list');
+      if (orders.length === 0) {
+        container.innerHTML = '<p style="color:#aaa;font-size:0.9rem;">No orders yet.</p>';
+        return;
+      }
+      orders.forEach(order => {
+        const items = Array.isArray(order.items) ? order.items : [];
+        container.innerHTML += `
+          <div class="order-row">
+            <div class="order-row-header">
+              <div>
+                <h3>Order #${order.id}</h3>
+                <span>${new Date(order.created_at).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+              </div>
+              <span class="total">$${Number(order.total).toFixed(2)}</span>
+            </div>
+            <div style="margin-bottom:8px;">
+              ${items.map(item => `
+                <div style="display:flex;justify-content:space-between;font-size:0.85rem;padding:3px 0;border-bottom:1px solid #f0f0f0;">
+                  <span>${item.name} x${item.quantity}</span>
+                  <span>$${(item.price * item.quantity).toFixed(2)}</span>
+                </div>
+              `).join('')}
+            </div>
+            <p style="font-size:0.8rem;color:#555;"><strong>Customer:</strong> ${order.full_name} · ${order.email}</p>
+            <p style="font-size:0.8rem;color:#555;"><strong>Address:</strong> ${order.address}, ${order.city} ${order.postal_code}, ${order.country}</p>
+          </div>
+        `;
+      });
+    }
+
+    loadProducts();
+    loadBanners();
+    loadHero();
+    loadOrders();
+  </script>
+</body>
+</html>
